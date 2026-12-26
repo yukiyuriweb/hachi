@@ -1,0 +1,49 @@
+/* Sidebar */
+"No Games" = "ゲームがありません";
+"Add ROM images with the + button, or drop them here." = "＋ボタンで ROM イメージを追加するか、ここにドロップしてください。";
+"Add Games…" = "ゲームを追加…";
+"Yesterday" = "昨日";
+"Play" = "起動";
+"Rename…" = "名前を変更…";
+"Show in Finder" = "Finder に表示";
+"Remove from Library" = "一覧から削除";
+"Rename Game" = "ゲーム名を変更";
+"Name" = "名前";
+"Rename" = "変更";
+"Cancel" = "キャンセル";
+
+/* Screen */
+"No Game Running" = "起動中のゲームはありません";
+"Double-click a game in the sidebar to start it." = "サイドバーのゲームをダブルクリックすると起動します。";
+"Reset" = "リセット";
+"Reset the console" = "本体をリセット";
+"Console" = "本体";
+"Could not read the ROM file" = "ROM ファイルを読めませんでした";
+"This ROM could not be loaded" = "この ROM は読み込めませんでした";
+"Faster" = "速くする";
+"Slower" = "遅くする";
+"Normal Speed" = "通常の速さ";
+"Speed %@" = "速さ %@";
+
+/* Save states */
+"Save State" = "状態を保存";
+"Save the game as it is now (⌘S)" = "いまの状態を保存（⌘S）";
+"Restore" = "再開";
+"Go back to a saved state" = "保存した状態から再開";
+"Restore Latest State" = "最新の保存から再開";
+"Delete" = "削除";
+"Show Saved States in Finder" = "保存した状態を Finder で表示";
+"State saved" = "状態を保存しました";
+"Could not save the state" = "状態を保存できませんでした";
+"State restored" = "保存した状態から再開しました";
+"Could not restore the state" = "保存した状態から再開できませんでした";
+
+/* Settings */
+"Display" = "表示";
+"Screen shape" = "画面の形";
+"TV (4:3)" = "テレビ（4:3）";
+"Square pixels (16:15)" = "正方形のドット（16:15）";
+"Keyboard" = "キーボード";
+"Space or right Shift" = "スペースか右 Shift";
+"Game Controllers" = "ゲームコントローラー";
+"Game controllers connected to the Mac play controllers 1 and 2. ZL and ZR (the left and right triggers on controllers that aren’t Nintendo’s) slow the game down and speed it up." = "Mac につないだゲームコントローラーは、コントローラー 1 と 2 として使えます。ZL と ZR（任天堂以外のコントローラーでは左右のトリガー）で遅くする・速くするを切り替えられます。";
