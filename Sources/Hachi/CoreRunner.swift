@@ -122,7 +122,9 @@ final class CoreRunner: @unchecked Sendable {
 
     func serialize() -> Data? {
         guard gameLoaded else { return nil }
-        var data = Data(count: retro_serialize_size())
+        let size = retro_serialize_size()
+        guard size > 0 else { return nil }
+        var data = Data(count: size)
         let ok = data.withUnsafeMutableBytes { retro_serialize($0.baseAddress, $0.count) }
         return ok ? data : nil
     }

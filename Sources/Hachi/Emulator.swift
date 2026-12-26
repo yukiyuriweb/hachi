@@ -108,13 +108,21 @@ final class Emulator {
 
     /// The frame on screen now.
     var currentFrame: CGImage? {
-        screenLayer.contents.map { $0 as! CGImage }
+        guard let contents = screenLayer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else {
+            return nil
+        }
+        return (contents as! CGImage)
     }
 
     /// Saves the machine state to `url`; calls `completion` with the result.
     func saveState(to url: URL, completion: @escaping @MainActor (Bool) -> Void) {
         runner.perform { [runner] in
-            let ok = (try? runner.serialize()?.write(to: url)) != nil
+            let ok: Bool
+            if let data = runner.serialize() {
+                ok = (try? data.write(to: url)) != nil
+            } else {
+                ok = false
+            }
             Task { @MainActor in completion(ok) }
         }
     }
