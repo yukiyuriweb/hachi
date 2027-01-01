@@ -76,3 +76,102 @@ import Testing
         #expect(!romExtensions.contains("sfc"))
     }
 }
+
+@MainActor
+@Suite struct LibraryImportTests {
+    private func makeTempDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("HachiTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    @Test func recursivelyImportsROMsIntoHashedStorageAndSkipsDuplicates() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let supportDir = root.appendingPathComponent("Support", isDirectory: true)
+        let sourceDir = root.appendingPathComponent("Source", isDirectory: true)
+        let nestedDir = sourceDir.appendingPathComponent("Sub/Deep", isDirectory: true)
+        try FileManager.default.createDirectory(at: nestedDir, withIntermediateDirectories: true)
+
+        let marioData = Data("mario-rom".utf8)
+        let zeldaData = Data("zelda-rom".utf8)
+        let marioURL = sourceDir.appendingPathComponent("スーパーマリオ.nes")
+        let duplicateURL = nestedDir.appendingPathComponent("Super Mario Bros.nes")
+        let zeldaURL = nestedDir.appendingPathComponent("Zelda.FDS")
+        let hiddenURL = sourceDir.appendingPathComponent(".hidden.nes")
+        let otherURL = sourceDir.appendingPathComponent("readme.txt")
+
+        try marioData.write(to: marioURL)
+        try marioData.write(to: duplicateURL)
+        try zeldaData.write(to: zeldaURL)
+        try Data("hidden".utf8).write(to: hiddenURL)
+        try Data("not a rom".utf8).write(to: otherURL)
+
+        let library = Library(directory: supportDir)
+        let result = library.addGames(from: [sourceDir])
+
+        #expect(result.added == 2)
+        #expect(result.skipped == 1)
+        #expect(library.games.count == 2)
+
+        for game in library.games {
+            #expect(game.rom.deletingLastPathComponent().standardizedFileURL == library.romsDirectory.standardizedFileURL)
+            #expect(game.rom.deletingPathExtension().lastPathComponent.count == 64)
+            #expect(FileManager.default.fileExists(atPath: game.rom.path))
+        }
+
+        let opened = library.games(openingROMs: [duplicateURL])
+        #expect(opened.count == 1)
+        #expect(library.games.count == 2)
+        #expect(opened.first?.originalFileName == "Super Mario Bros.nes" || opened.first?.originalFileName == "スーパーマリオ.nes")
+    }
+
+    @Test func decodesLegacyLibraryWithoutOriginalFileName() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let legacyJSON = """
+        [{"id":"00000000-0000-0000-0000-000000000001","name":"Legacy","rom":"file:///tmp/Legacy.nes"}]
+        """
+        try Data(legacyJSON.utf8).write(to: root.appendingPathComponent("Library.json"))
+
+        let library = Library(directory: root)
+        #expect(library.games.count == 1)
+        #expect(library.games[0].originalFileName == nil)
+        #expect(library.games[0].displayFileName == "Legacy.nes")
+    }
+
+    @Test func removeCanKeepOrDeleteManagedROMFilesOnly() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let supportDir = root.appendingPathComponent("Support", isDirectory: true)
+        let externalROM = root.appendingPathComponent("External.nes")
+        let managedSource = root.appendingPathComponent("Managed.nes")
+        let keptSource = root.appendingPathComponent("Kept.nes")
+        try Data("external".utf8).write(to: externalROM)
+        try Data("managed".utf8).write(to: managedSource)
+        try Data("kept".utf8).write(to: keptSource)
+
+        let legacyID = UUID()
+        try FileManager.default.createDirectory(at: supportDir, withIntermediateDirectories: true)
+        let legacyJSON = try JSONEncoder().encode([Game(id: legacyID, name: "External", rom: externalROM)])
+        try legacyJSON.write(to: supportDir.appendingPathComponent("Library.json"))
+
+        let library = Library(directory: supportDir)
+        let managedGame = try #require(library.addGames(from: [managedSource]).firstAdded)
+        let keptGame = try #require(library.addGames(from: [keptSource]).firstAdded)
+
+        #expect(library.isManagedROM(managedGame.rom))
+        #expect(!library.isManagedROM(externalROM))
+
+        library.remove([keptGame.id], deletingFiles: false)
+        #expect(FileManager.default.fileExists(atPath: keptGame.rom.path))
+
+        library.remove([managedGame.id, legacyID], deletingFiles: true)
+        #expect(!FileManager.default.fileExists(atPath: managedGame.rom.path))
+        #expect(FileManager.default.fileExists(atPath: externalROM.path))
+    }
+}
