@@ -6,11 +6,14 @@ wraps the [FCEUmm](https://github.com/libretro/libretro-fceumm) emulator core
 no RetroArch or other libraries are needed.
 
 - Keep your games in the sidebar. Double-click one to start it.
-- Double-clicking a ROM image in the Finder adds it to the library and starts
-  it.
+- Adding ROM files, dropping files or folders onto the sidebar, using
+  "Import Folder…", or double-clicking a ROM image in the Finder recursively
+  scans folders and copies supported ROMs into
+  `~/Library/Application Support/Hachi/ROMs/<SHA-256>.<ext>` (skipping
+  duplicates by content hash).
 - In-game (battery-backed) saves are kept automatically in
-  `~/Library/Application Support/Hachi/Saves/<ROM name>.srm`, the name
-  RetroArch uses, so saves can be copied between the two.
+  `~/Library/Application Support/Hachi/Saves/<SHA-256>.srm`, matching the
+  copied ROM's filename.
 - Save states: ⌘S (or the toolbar) saves the game as it is now, with a
   screenshot; the Restore menu lists a game's states, newest first, and ⌘⇧S
   goes back to the latest one.

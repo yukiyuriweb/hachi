@@ -9,6 +9,9 @@ struct ContentView: View {
 
     @State private var selection: Game.ID?
     @State private var addingGames = false
+    @State private var importingFolder = false
+    @State private var importSummary: ImportResult?
+    @State private var pendingRemoval: Set<Game.ID> = []
     @State private var renaming: Game.ID?
     @State private var newName = ""
     @State private var visibleNotice: Emulator.Notice?
@@ -26,8 +29,44 @@ struct ContentView: View {
             detail
         }
         .fileImporter(isPresented: $addingGames, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result, let game = library.addGames(from: urls) {
-                selection = game.id
+            if case .success(let urls) = result {
+                let imported = library.addGames(from: urls)
+                if let game = imported.firstAdded { selection = game.id }
+            }
+        }
+        .fileImporter(isPresented: $importingFolder, allowedContentTypes: [.folder], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result {
+                let imported = library.addGames(from: urls)
+                if let game = imported.firstAdded { selection = game.id }
+                importSummary = imported
+            }
+        }
+        .alert("Import Complete", isPresented: Binding(get: { importSummary != nil }, set: { if !$0 { importSummary = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            if let summary = importSummary {
+                Text("Added \(summary.added), skipped \(summary.skipped).")
+            }
+        }
+        .alert("Remove Game", isPresented: Binding(get: { !pendingRemoval.isEmpty }, set: { if !$0 { pendingRemoval = [] } })) {
+            if pendingRemovalHasManagedROMs {
+                Button("Remove and Delete File", role: .destructive) {
+                    library.remove(pendingRemoval, deletingFiles: true)
+                    pendingRemoval = []
+                }
+            }
+            Button("Remove from Library", role: pendingRemovalHasManagedROMs ? nil : .destructive) {
+                library.remove(pendingRemoval, deletingFiles: false)
+                pendingRemoval = []
+            }
+            Button("Cancel", role: .cancel) {
+                pendingRemoval = []
+            }
+        } message: {
+            if pendingRemovalHasManagedROMs {
+                Text("Do you want to keep the copied ROM file in Hachi's folder, or delete it too?")
+            } else {
+                Text("This only removes the game from Hachi's library. The original file is kept.")
             }
         }
         .alert("Rename Game", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -76,7 +115,7 @@ struct ContentView: View {
                 }
                 Divider()
                 Button("Remove from Library", role: .destructive) {
-                    library.remove(ids)
+                    pendingRemoval = ids
                 }
             }
         } primaryAction: { ids in
@@ -85,7 +124,7 @@ struct ContentView: View {
             }
         }
         .onDeleteCommand {
-            if let selection { library.remove([selection]) }
+            if let selection { pendingRemoval = [selection] }
         }
         .overlay {
             if library.games.isEmpty {
@@ -97,14 +136,25 @@ struct ContentView: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            guard let game = library.addGames(from: urls) else { return false }
-            selection = game.id
-            return true
+            let imported = library.addGames(from: urls)
+            if let game = imported.firstAdded { selection = game.id }
+            return imported.added > 0 || imported.skipped > 0
         }
         .toolbar {
             ToolbarItem {
-                Button("Add Games…", systemImage: "plus") { addingGames = true }
+                Menu {
+                    Button("Add ROM Files…") { addingGames = true }
+                    Button("Import Folder…") { importingFolder = true }
+                } label: {
+                    Label("Add Games…", systemImage: "plus")
+                }
             }
+        }
+    }
+
+    private var pendingRemovalHasManagedROMs: Bool {
+        pendingRemoval.contains { id in
+            library.game(id).map { library.isManagedROM($0.rom) } ?? false
         }
     }
 
@@ -209,7 +259,7 @@ struct GameRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Text(game.rom.lastPathComponent)
+            Text(game.displayFileName)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
