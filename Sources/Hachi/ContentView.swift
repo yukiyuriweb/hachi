@@ -136,8 +136,12 @@ struct ContentView: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
+            let hasDirectory = urls.contains {
+                (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+            }
             let imported = library.addGames(from: urls)
             if let game = imported.firstAdded { selection = game.id }
+            if hasDirectory { importSummary = imported }
             return imported.added > 0 || imported.skipped > 0
         }
         .toolbar {

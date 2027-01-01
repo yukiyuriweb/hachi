@@ -146,10 +146,10 @@ final class Library {
                     options: [.skipsHiddenFiles, .skipsPackageDescendants]
                 ) else { continue }
                 for case let fileURL as URL in enumerator {
+                    guard romExtensions.contains(fileURL.pathExtension.lowercased()),
+                          (try? fileURL.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
                     let standardized = fileURL.standardizedFileURL
-                    guard (try? standardized.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
-                          romExtensions.contains(standardized.pathExtension.lowercased()),
-                          seen.insert(standardized).inserted else { continue }
+                    guard seen.insert(standardized).inserted else { continue }
                     found.append(standardized)
                 }
             } else if romExtensions.contains(url.pathExtension.lowercased()),
